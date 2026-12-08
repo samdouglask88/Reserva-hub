@@ -1,0 +1,4 @@
+# Agent tooling is separate from the application language statistics.
+.agents/skills/** linguist-vendored
+backend/.agents/skills/** linguist-vendored
+backend/.claude/skills/** linguist-vendored
