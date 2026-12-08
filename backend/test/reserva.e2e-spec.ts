@@ -86,6 +86,8 @@ describe('Reserva Hub', () => {
   }
 
   it('exige autenticação para reservar', async () => {
+    await api().get('/auth/me').expect(401);
+    await api().get('/reservations').expect(401);
     await api()
       .post('/reservations')
       .send({ resourceId: randomUUID(), ...interval })
@@ -107,6 +109,19 @@ describe('Reserva Hub', () => {
 
   it('restringe a gestão de recursos a administradores', async () => {
     const token = await login(employeeEmail);
+    const profile = await api()
+      .get('/auth/me')
+      .set('Authorization', token)
+      .expect(200);
+    expect(profile.body).toEqual({
+      id: expect.any(String),
+      email: employeeEmail,
+      role: 'EMPLOYEE',
+    });
+    await api()
+      .get('/resources/manage')
+      .set('Authorization', token)
+      .expect(403);
     await api()
       .post('/resources')
       .set('Authorization', token)
@@ -149,6 +164,16 @@ describe('Reserva Hub', () => {
     expect((await list()).body).not.toContainEqual(
       expect.objectContaining({ id }),
     );
+    const catalogue = await api()
+      .get('/resources/manage')
+      .set('Authorization', admin)
+      .expect(200);
+    expect(catalogue.body).toContainEqual({
+      id,
+      name: 'Sala de reunião',
+      type: 'ROOM',
+      active: false,
+    });
   });
 
   it('rejeita períodos inválidos e recursos inativos', async () => {
@@ -213,8 +238,27 @@ describe('Reserva Hub', () => {
     }).expect(201);
 
     const path = '/reservations/' + String(winner.body.id);
+    const mine = async (token: string) =>
+      (await api().get('/reservations').set('Authorization', token).expect(200))
+        .body;
+    expect(await mine(owner)).toEqual([
+      expect.objectContaining({
+        id: winner.body.id,
+        resource: { name: 'Sala de reunião' },
+        cancelledAt: null,
+      }),
+    ]);
+    expect(await mine(other)).not.toContainEqual(
+      expect.objectContaining({ id: winner.body.id }),
+    );
     await api().delete(path).set('Authorization', other).expect(404);
     await api().delete(path).set('Authorization', owner).expect(204);
+    expect(await mine(owner)).toEqual([
+      expect.objectContaining({
+        id: winner.body.id,
+        cancelledAt: expect.any(String),
+      }),
+    ]);
     expect((await availability()).body).toEqual({ available: true });
     await book(other, id).expect(201);
   });

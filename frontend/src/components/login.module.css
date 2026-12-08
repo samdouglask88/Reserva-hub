@@ -1,0 +1,92 @@
+﻿.layout {
+  display: grid;
+  min-height: 100svh;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: clamp(20px, 3.8vw, 70px);
+  padding: clamp(14px, 2vw, 30px);
+  background: var(--white);
+}
+.picture {
+  min-height: 600px;
+  border-radius: 18px;
+  background: #b8aca1 url("/meeting-light.webp") center 60% / cover no-repeat;
+}
+.access {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 28px;
+  padding: clamp(20px, 3vw, 48px) clamp(14px, 4vw, 70px) 26px 0;
+}
+.content {
+  width: min(100%, 435px);
+  margin: auto 0;
+  align-self: center;
+}
+.content h1 {
+  font: 740 clamp(2.35rem, 4.12vw, 4.55rem)/1.02 var(--heading);
+  letter-spacing: -0.065em;
+}
+.intro {
+  margin: 17px 0 26px;
+  max-width: 36ch;
+  color: var(--sub);
+}
+.form {
+  display: grid;
+  gap: 8px;
+}
+.form > label:not(:first-child) {
+  margin-top: 8px;
+}
+.form input,
+.form > button {
+  min-height: 48px;
+}
+.form > button {
+  margin-top: 10px;
+  justify-content: space-between;
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 86px;
+}
+.password button {
+  position: absolute;
+  inset: 1px 3px 1px auto;
+  padding: 3px 10px;
+  border: 0;
+  background: none;
+  color: var(--blue-deep);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.help {
+  font-size: 0.8rem;
+  color: var(--sub);
+}
+@media (max-width: 740px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    gap: 0;
+  }
+  .picture {
+    order: 2;
+    min-height: 210px;
+    margin: 0 14px 14px;
+    border-radius: 12px;
+    background-position: center 61%;
+  }
+  .access {
+    gap: 24px;
+    padding: 22px 20px 26px;
+  }
+  .content h1 {
+    font-size: clamp(2.35rem, 9.4vw, 3.8rem);
+  }
+  .intro {
+    margin: 12px 0 19px;
+  }
+}

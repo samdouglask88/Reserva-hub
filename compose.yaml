@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: reserva
-      POSTGRES_PASSWORD: reserva_dev
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}"
       POSTGRES_DB: reserva_hub
     ports:
       - "127.0.0.1:5432:5432"

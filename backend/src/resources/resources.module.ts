@@ -41,9 +41,9 @@ const resourceFields = {
 class ResourcesService {
   constructor(private readonly db: Database) {}
 
-  list() {
+  list(includeInactive = false) {
     return this.db.resource.findMany({
-      where: { active: true },
+      where: includeInactive ? undefined : { active: true },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       select: resourceFields,
     });
@@ -93,6 +93,12 @@ class ResourcesController {
   @Get()
   list() {
     return this.resources.list();
+  }
+
+  @Get('manage')
+  @UseGuards(AdminGuard)
+  catalogue() {
+    return this.resources.list(true);
   }
 
   @Post()

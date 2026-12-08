@@ -2,10 +2,20 @@ node_modules/
 dist/
 .next/
 coverage/
+*.tsbuildinfo
+/backend/src/generated/prisma/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.playwright-mcp/
+playwright-report/
+test-results/
 
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
 .claude/settings.local.json
 .codex/hooks.json

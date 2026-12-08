@@ -5,6 +5,10 @@ Use Node.js 24 e PostgreSQL 16. Copie `.env.example` para `.env` dentro de
 aleatório com pelo menos 32 bytes. Para o Compose local, a URL segue o formato
 `postgresql://reserva:<senha-codificada>@127.0.0.1:5432/reserva_hub`.
 Se o volume já foi inicializado, use a senha configurada no banco existente.
+O PostgreSQL usa `POSTGRES_PASSWORD` do Compose apenas na inicialização de um
+volume vazio. Para trocar a senha de um volume existente, altere a senha do
+usuário no PostgreSQL, atualize `POSTGRES_PASSWORD` e `DATABASE_URL` no
+ambiente local e reinicie a API. Use uma senha própria em cada instalação.
 
 A partir da raiz do repositório:
 
@@ -35,10 +39,13 @@ mesma origem ou a configuração de CORS no backend.
 | --- | --- | --- | --- | --- |
 | `GET /` | Público | — | `200` com texto `Hello World!` | — |
 | `POST /auth/login` | Público | JSON com `email` e `password` | `200` com `{ "accessToken": "…" }` | `400`, `401`, `429` |
+| `GET /auth/me` | Autenticado | — | `200` com `{ id, email, role }` da sessão | `401` |
 | `GET /resources` | Autenticado | — | `200` com array de recursos ativos, ordenados por nome e ID | `401` |
+| `GET /resources/manage` | Administrador | — | `200` com array de recursos ativos e inativos, ordenados por nome e ID | `401`, `403` |
 | `POST /resources` | Administrador | JSON com `name` e `type` | `201` com o recurso criado, inicialmente ativo | `400`, `401`, `403` |
 | `PATCH /resources/:id` | Administrador | UUID do recurso na rota e JSON com pelo menos um dos campos `name`, `type` ou `active` | `200` com o recurso atualizado | `400`, `401`, `403`, `404` |
 | `GET /resources/:id/availability` | Autenticado | UUID do recurso na rota e `startsAt` e `endsAt` na query | `200` com `{ "available": true }` ou `{ "available": false }` | `400`, `401`, `404` |
+| `GET /reservations` | Autenticado | — | `200` com as reservas do titular, incluindo as canceladas, ordenadas por início e ID | `401` |
 | `POST /reservations` | Autenticado | JSON com `resourceId`, `startsAt` e `endsAt` | `201` com a reserva criada | `400`, `401`, `404`, `409` |
 | `DELETE /reservations/:id` | Titular da reserva | UUID da reserva na rota | `204` com corpo vazio | `400`, `401`, `404` |
 
@@ -54,8 +61,8 @@ O e-mail é normalizado para minúsculas, sem espaços nas extremidades, e
 tem até 254 caracteres. O login aceita senhas de 1 a 256 caracteres.
 O JWT dura 15 minutos. O fluxo atual usa novo login após a expiração.
 O limite é de 15 tentativas por minuto por IP em cada instância da API.
-O perfil é consultado pelo backend nas requisições autenticadas. O
-login retorna somente o token e a API atual carece de uma rota de perfil.
+O perfil é consultado pelo backend nas requisições autenticadas. Use
+`GET /auth/me` para obter o UUID, o e-mail e o perfil `EMPLOYEE` ou `ADMIN`.
 
 ### Recursos
 
@@ -72,8 +79,9 @@ Corpos de criação e atualização, respectivamente:
 O nome tem de 1 a 120 caracteres após a remoção de espaços nas extremidades.
 `type` aceita `ROOM`, `EQUIPMENT` ou `WORKSTATION`. `active` é booleano
 e pode ser enviado na atualização. Desativar mantém as reservas existentes.
-A listagem retorna `[]` quando não há recursos ativos. Criação, atualização
-e itens da listagem usam o mesmo formato:
+A listagem retorna `[]` quando não há recursos ativos. Use a listagem
+administrativa para localizar e reativar recursos inativos. Criação,
+atualização e itens das listagens usam o mesmo formato:
 
 ```json
 {
@@ -121,9 +129,10 @@ Resposta `201`, com datas em UTC:
 }
 ```
 
-Guarde o `id` da reserva retornado pela criação para usar no
-`DELETE /reservations/:id`. A versão atual oferece criação e cancelamento
-de reservas. O cancelamento libera o intervalo e retorna corpo vazio.
+A listagem do titular devolve os mesmos campos da criação e acrescenta
+`cancelledAt` (data UTC ou `null`) e `resource: { name }` com o nome atual
+do recurso. Use o `id` no `DELETE /reservations/:id`. O cancelamento
+libera o intervalo e retorna corpo vazio.
 
 ### Erros
 

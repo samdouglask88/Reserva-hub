@@ -5,6 +5,7 @@ import {
   ConflictException,
   Controller,
   Delete,
+  Get,
   HttpCode,
   Injectable,
   Module,
@@ -21,6 +22,21 @@ import type { Booking } from './period.js';
 @Injectable()
 class ReservationsService {
   constructor(private readonly db: Database) {}
+
+  list(userId: string) {
+    return this.db.reservation.findMany({
+      where: { userId },
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        resourceId: true,
+        startsAt: true,
+        endsAt: true,
+        cancelledAt: true,
+        resource: { select: { name: true } },
+      },
+    });
+  }
 
   create(userId: string, booking: Booking) {
     const { resourceId, startsAt, endsAt } = booking;
@@ -59,6 +75,11 @@ class ReservationsService {
 @Controller('reservations')
 class ReservationsController {
   constructor(private readonly reservations: ReservationsService) {}
+
+  @Get()
+  list(@CurrentUser() user: Actor) {
+    return this.reservations.list(user.id);
+  }
 
   @Post()
   create(

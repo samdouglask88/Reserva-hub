@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# Frontend do Reserva Hub
 
-## Getting Started
+Aplicação Next.js para consultar e reservar recursos compartilhados. Administradores também podem cadastrar, editar, desativar e reativar recursos. A agenda usa os dados do titular retornados pela API. O navegador envia as chamadas ao Next.js na mesma origem. O JWT permanece em um cookie HttpOnly e o servidor NestJS aplica as permissões.
 
-First, run the development server:
+## Execução local
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Com o PostgreSQL migrado e o backend em execução na porta 3000, provisione as contas conforme o [guia do backend](../backend/README.md).
+
+```powershell
+cd frontend
+npm ci
+npm run dev -- --port 3001
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra `http://localhost:3001`. Se a API usar outro endereço, copie `frontend/.env.example` para `frontend/.env.local` e ajuste as variáveis abaixo. Elas também podem ser definidas no ambiente do servidor Next.js.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variável | Finalidade |
+| --- | --- |
+| `RESERVA_API_URL` | Endereço da API que o Next.js pode acessar. O padrão é `http://127.0.0.1:3000`. |
+| `RESERVA_WEB_ORIGIN` | Origem pública, sem barra final. Configure-a se houver um proxy reverso ou terminação TLS. Quando ausente, usa a origem recebida pelo Next.js. Com HTTPS, o cookie recebe o atributo `Secure`. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+A API não precisa ser exposta ao navegador. No fluxo com o proxy do Next.js, o limitador de login do NestJS recebe as conexões do proxy e pode contabilizá-las sob o mesmo IP.
 
-## Learn More
+Se o Next.js estiver na porta 3000, execute o NestJS em outra porta e configure `RESERVA_API_URL` com o endereço dele. A chamada do navegador deve ser `POST /api/auth/login`. O proxy encaminha a requisição para `POST /auth/login` no NestJS. Antes do login, `GET /api/auth/me` retorna `401` enquanto não houver sessão.
 
-To learn more about Next.js, take a look at the following resources:
+## Validação
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```powershell
+npm test
+npm run lint
+npm run build
+```

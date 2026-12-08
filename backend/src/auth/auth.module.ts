@@ -1,6 +1,7 @@
 import {
   AuthenticationModule,
   AuthenticationRegistry,
+  CurrentUser,
   JwtBearerProvider,
   PasswordHasher,
   Public,
@@ -12,6 +13,7 @@ import {
   CanActivate,
   Controller,
   ExecutionContext,
+  Get,
   HttpCode,
   Injectable,
   Module,
@@ -27,6 +29,7 @@ import { loginSchema } from './credentials.js';
 
 export interface Actor {
   id: string;
+  email: string;
   role: Role;
 }
 
@@ -51,7 +54,7 @@ class JwtAuth extends JwtBearerProvider<Actor> {
     if (!sub) return null;
     return this.db.user.findUnique({
       where: { id: sub },
-      select: { id: true, role: true },
+      select: { id: true, email: true, role: true },
     });
   }
 }
@@ -90,6 +93,11 @@ class AuthService {
 @Controller('auth')
 class AuthController {
   constructor(private readonly auth: AuthService) {}
+
+  @Get('me')
+  me(@CurrentUser() user: Actor) {
+    return { id: user.id, email: user.email, role: user.role };
+  }
 
   @Public()
   @UseGuards(ThrottlerGuard)
