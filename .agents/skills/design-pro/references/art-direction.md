@@ -1,0 +1,13 @@
+# Direção artística
+
+Escreva uma hipótese visual que conecte marca, público e ação. “Precisão tranquila para quem concilia pagamentos sob pressão” orienta escolhas melhor que “moderno e premium”. Dê a cada adjetivo uma consequência verificável e um limite. Precisão pode significar valores tabulares e alinhamento por referência. Tranquilidade pode significar agrupamento claro, com saliência reservada a divergências acionáveis.
+
+Defina um sistema expressivo mínimo. Use uma escala tipográfica com papéis claros, uma paleta por função, uma família de formas, uma regra para superfícies, uma linguagem de imagens e ícones e uma assinatura que apareça em mais de uma tela. Descreva como o sistema reage a foco, mudança de estado e movimento reduzido. Escolha entre foto, produto em uso, ilustração ou composição tipográfica pelo que precisa ser demonstrado. Teste recortes e conteúdo real antes de comprometer a direção.
+
+Compare três esboços com os mesmos dados e a mesma tarefa. Para um CRM, uma mesa de trabalho densa com lista e detalhe lado a lado favorece triagem. Um fluxo editorial por conta favorece preparação de reunião. Uma linha do tempo favorece reconstrução de relacionamento. Escolha pela tarefa predominante, pela capacidade de manter a assinatura em tamanhos diferentes e pelo custo de sustentar a experiência. Uma troca de cor na mesma grade conta como variante do mesmo conceito.
+
+Use marcas de referência para formular hipóteses. Estude a disciplina de fila do Linear, a sequência de demonstração da Stripe, a hierarquia financeira de Mercury e Ramp, a exploração de registros do Attio, a previsibilidade de comandos do Raycast e a estrutura de blocos do Notion. Investigue ainda os estados comerciais do Shopify, a hierarquia entre produto e texto em Apple e a relação entre imagem, filtros e descoberta em Airbnb. Essas associações são pontos de partida. Ao citar uma inspeção externa, registre a página efetivamente consultada, o contexto e a decisão aplicável ao seu produto. Use os princípios abstraídos para criar uma linguagem própria.
+
+Dois exemplos documentais. A triagem do Linear recebe itens para revisão e priorização antes de entrarem no fluxo da equipe. Em uma fila operacional, experimente diferenciar entrada e trabalho em andamento quando essa separação existir no processo. [Documentação do Linear](https://linear.app/docs/triage)
+
+O Shopify documenta filtros por disponibilidade e atualização dos resultados após a seleção. Em uma loja com estoque variável, teste manter o filtro selecionado perceptível e a disponibilidade junto ao item. [Documentação do Shopify](https://help.shopify.com/en/manual/online-store/themes/customizing-themes/common-customizations/storefront-filters)
