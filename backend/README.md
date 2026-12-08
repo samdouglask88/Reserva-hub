@@ -1,3 +1,172 @@
+# Backend do Reserva Hub
+
+Use Node.js 24 e PostgreSQL 16. Copie `.env.example` para `.env` dentro de
+`backend`. Defina `POSTGRES_PASSWORD`, `DATABASE_URL` e um `JWT_SECRET`
+aleatório com pelo menos 32 bytes. Para o Compose local, a URL segue o formato
+`postgresql://reserva:<senha-codificada>@127.0.0.1:5432/reserva_hub`.
+Se o volume já foi inicializado, use a senha configurada no banco existente.
+
+A partir da raiz do repositório:
+
+```powershell
+docker compose --env-file backend/.env up -d postgres
+cd backend
+npm ci
+npm run db:migrate
+npm run build
+npm run start:prod
+```
+
+Para provisionar contas, após o build, defina `RESERVA_USER_EMAIL`,
+`RESERVA_USER_PASSWORD` e, para administradores, `RESERVA_USER_ROLE=ADMIN`
+no ambiente do processo. Execute `npm run user:create`. O perfil padrão é
+`EMPLOYEE`. As senhas precisam ter de 12 a 256 caracteres e são armazenadas
+como hashes scrypt. Em seguida, remova a senha do ambiente do terminal.
+
+## Contrato da API
+
+A URL local padrão é `http://localhost:3000`. As rotas começam na raiz.
+Envie `Content-Type: application/json` nas requisições com corpo JSON e
+`Authorization: Bearer <accessToken>` nas rotas protegidas. Para chamadas de
+um navegador em outra origem, a configuração atual exige um proxy na
+mesma origem ou a configuração de CORS no backend.
+
+| Método e rota | Acesso | Entrada | Sucesso | Erros previstos |
+| --- | --- | --- | --- | --- |
+| `GET /` | Público | — | `200` com texto `Hello World!` | — |
+| `POST /auth/login` | Público | JSON com `email` e `password` | `200` com `{ "accessToken": "…" }` | `400`, `401`, `429` |
+| `GET /resources` | Autenticado | — | `200` com array de recursos ativos, ordenados por nome e ID | `401` |
+| `POST /resources` | Administrador | JSON com `name` e `type` | `201` com o recurso criado, inicialmente ativo | `400`, `401`, `403` |
+| `PATCH /resources/:id` | Administrador | UUID do recurso na rota e JSON com pelo menos um dos campos `name`, `type` ou `active` | `200` com o recurso atualizado | `400`, `401`, `403`, `404` |
+| `GET /resources/:id/availability` | Autenticado | UUID do recurso na rota e `startsAt` e `endsAt` na query | `200` com `{ "available": true }` ou `{ "available": false }` | `400`, `401`, `404` |
+| `POST /reservations` | Autenticado | JSON com `resourceId`, `startsAt` e `endsAt` | `201` com a reserva criada | `400`, `401`, `404`, `409` |
+| `DELETE /reservations/:id` | Titular da reserva | UUID da reserva na rota | `204` com corpo vazio | `400`, `401`, `404` |
+
+### Autenticação
+
+Corpo de `POST /auth/login`:
+
+```json
+{ "email": "funcionario@example.com", "password": "<senha>" }
+```
+
+O e-mail é normalizado para minúsculas, sem espaços nas extremidades, e
+tem até 254 caracteres. O login aceita senhas de 1 a 256 caracteres.
+O JWT dura 15 minutos. O fluxo atual usa novo login após a expiração.
+O limite é de 15 tentativas por minuto por IP em cada instância da API.
+O perfil é consultado pelo backend nas requisições autenticadas. O
+login retorna somente o token e a API atual carece de uma rota de perfil.
+
+### Recursos
+
+Corpos de criação e atualização, respectivamente:
+
+```json
+{ "name": "Sala Horizonte", "type": "ROOM" }
+```
+
+```json
+{ "active": false }
+```
+
+O nome tem de 1 a 120 caracteres após a remoção de espaços nas extremidades.
+`type` aceita `ROOM`, `EQUIPMENT` ou `WORKSTATION`. `active` é booleano
+e pode ser enviado na atualização. Desativar mantém as reservas existentes.
+A listagem retorna `[]` quando não há recursos ativos. Criação, atualização
+e itens da listagem usam o mesmo formato:
+
+```json
+{
+  "id": "53d52cc3-f5a7-4488-93ac-ef6fad9a5614",
+  "name": "Sala Horizonte",
+  "type": "ROOM",
+  "active": true
+}
+```
+
+### Disponibilidade e reservas
+
+Exemplo de consulta:
+
+```http
+GET /resources/53d52cc3-f5a7-4488-93ac-ef6fad9a5614/availability?startsAt=2035-06-01T12:00:00Z&endsAt=2035-06-01T13:00:00Z
+```
+
+Use ISO 8601 com fuso explícito (`Z` ou deslocamento como `-03:00`),
+segundos e até três casas decimais. Use `URLSearchParams` para codificar os
+parâmetros da query. O término deve ser posterior ao início. O início é
+inclusivo e o término é exclusivo, permitindo horários adjacentes.
+`available: false` indica recurso inativo ou sobreposição. Como a consulta
+retrata aquele instante, trate o `409` da criação mesmo após receber
+`available: true`.
+
+Corpo de `POST /reservations`:
+
+```json
+{
+  "resourceId": "53d52cc3-f5a7-4488-93ac-ef6fad9a5614",
+  "startsAt": "2035-06-01T09:00:00-03:00",
+  "endsAt": "2035-06-01T10:00:00-03:00"
+}
+```
+
+Resposta `201`, com datas em UTC:
+
+```json
+{
+  "id": "19cd4300-f661-429d-a0a4-160212a79ad4",
+  "resourceId": "53d52cc3-f5a7-4488-93ac-ef6fad9a5614",
+  "startsAt": "2035-06-01T12:00:00.000Z",
+  "endsAt": "2035-06-01T13:00:00.000Z"
+}
+```
+
+Guarde o `id` da reserva retornado pela criação para usar no
+`DELETE /reservations/:id`. A versão atual oferece criação e cancelamento
+de reservas. O cancelamento libera o intervalo e retorna corpo vazio.
+
+### Erros
+
+Use o status HTTP para controlar o fluxo. Respostas JSON incluem
+`statusCode` e `message`, que pode ser string ou array de strings.
+Dependendo da origem do erro, também podem incluir `error` ou `errorCode`.
+
+- `400` indica dados inválidos, como UUID malformado, intervalo inválido,
+  campos extras, valor `null` ou atualização vazia.
+- `401` indica credenciais de login incorretas ou token ausente, inválido
+  ou expirado. Rotas protegidas podem enviar `WWW-Authenticate: Bearer`.
+- `403` indica que a operação exige perfil de administrador.
+- `404` indica recurso inexistente ou reserva inexistente, já cancelada
+  ou pertencente a outro usuário.
+- `409` indica sobreposição ou recurso inativo na criação da reserva.
+- `429` indica que o limite de tentativas de login foi atingido.
+
+Exemplos de erro de validação e de conflito:
+
+```json
+{ "statusCode": 400, "error": "Bad Request", "message": ["email: Invalid email address"] }
+```
+
+```json
+{ "statusCode": 409, "error": "Conflict", "message": "Reservation overlaps an existing booking" }
+```
+
+## Validação local
+
+Para os testes de integração, crie um banco PostgreSQL separado e defina
+`TEST_DATABASE_URL` no ambiente. Aplique a migração nele antes de rodar os testes.
+
+```powershell
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+npm run db:migrate
+Remove-Item Env:DATABASE_URL
+npm run db:generate
+npm test
+npm run test:e2e
+npm run lint
+npm run build
+```
+
 <p align="center">
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>

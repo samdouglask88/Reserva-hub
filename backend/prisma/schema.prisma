@@ -1,0 +1,50 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  EMPLOYEE
+  ADMIN
+}
+
+enum ResourceType {
+  ROOM
+  EQUIPMENT
+  WORKSTATION
+}
+
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(EMPLOYEE)
+  reservations Reservation[]
+}
+
+model Resource {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String
+  type         ResourceType
+  active       Boolean       @default(true)
+  reservations Reservation[]
+}
+
+model Reservation {
+  id          String    @id @default(uuid()) @db.Uuid
+  resourceId  String    @db.Uuid
+  userId      String    @db.Uuid
+  startsAt    DateTime  @db.Timestamptz(3)
+  endsAt      DateTime  @db.Timestamptz(3)
+  cancelledAt DateTime? @db.Timestamptz(3)
+  resource    Resource  @relation(fields: [resourceId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@index([resourceId, startsAt], map: "Reservation_resource_start_idx")
+}
